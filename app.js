@@ -1,0 +1,151 @@
+(() => {
+  const { products, sections, resolve } = GUIDE;
+  const $ = id => document.getElementById(id);
+  const byId = Object.fromEntries(products.map(p => [p.id, p]));
+  const cores = products.filter(p => p.kind === 'core').map(p => p.id);
+  const KEY = 'grimoire-de-table';
+  const norm = s => String(s).replace(/<[^>]+>/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
+
+  const state = { base: 'bp', extra: [], mode: 'learn', step: 0 };
+
+  // L'adresse décrit la partie : #bp+gh+boss (la première boîte est la base)
+  function parse(text) {
+    const ids = decodeURIComponent(text || '').replace(/^#/, '').split(/[+ ]/).filter(i => byId[i]);
+    if (!cores.includes(ids[0])) return false;
+    state.base = ids[0];
+    state.extra = [...new Set(ids.slice(1))].filter(i => i !== ids[0]);
+    return true;
+  }
+  const serial = () => [state.base, ...state.extra].join('+');
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ sel: serial(), mode: state.mode })); } catch { /* stockage indisponible */ }
+    history.replaceState(null, '', '#' + serial());
+  }
+
+  const box = (p, type, checked) => `<label class="box" style="--c:${p.color}"><input type="${type}" name="${type === 'radio' ? 'base' : 'extra'}" value="${p.id}"${checked ? ' checked' : ''}><span><b>${p.name}</b><small>${p.d}</small></span></label>`;
+  function drawBoxes() {
+    const on = i => state.extra.includes(i);
+    $('cores').innerHTML = cores.map(i => box(byId[i], 'radio', i === state.base)).join('');
+    $('extras').innerHTML = products.filter(p => (p.kind === 'core' && p.id !== state.base) || p.kind === 'big').map(p => box(p, 'checkbox', on(p.id))).join('');
+    const packs = products.filter(p => p.kind === 'pack');
+    $('packs').innerHTML = packs.map(p => box(p, 'checkbox', on(p.id))).join('');
+    countPacks();
+  }
+  function countPacks() {
+    const n = state.extra.filter(i => byId[i].kind === 'pack').length;
+    $('packCount').textContent = n ? `(${n} choisi${n > 1 ? 's' : ''})` : '';
+  }
+
+  const ruleHtml = r => `<section class="rule" style="--c:${byId[r.owner].color}"><h3>${r.t}</h3>${r.added ? `<p class="from">${byId[r.owner].name}</p>` : ''}<ul>${r.b.map(x => `<li>${x}</li>`).join('')}</ul></section>`;
+  const rulesHtml = list => `<div class="rules">${list.map(ruleHtml).join('')}</div>`;
+
+  function zombieTable(list, c) {
+    const order = c.wd ? 'White Death' : 'Black Plague et Green Horde';
+    return `<p class="note">À distance et en magie, les touches éliminent d’abord le rang 1, puis le suivant. Ordre des règles ${order}. À rang égal, les joueurs choisissent.</p>
+    <div class="scroll"><table><thead><tr><th scope="col">Zombie</th><th scope="col">Rang</th><th scope="col">Actions</th><th scope="col">Dégâts pour tuer</th><th scope="col">Blessures infligées</th><th scope="col">Points</th></tr></thead><tbody>
+    ${list.map(z => `<tr style="--c:${byId[z.owner].color}"><th scope="row">${z.n}</th><td>${z.pos}</td><td>${z.a}</td><td>${z.k}</td><td>${z.wo}</td><td>${z.x}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  // Rangs 1, 2, 3… sans trou, calculés sur les zombies réellement en jeu
+  function withPositions(list) {
+    const ranks = [...new Set(list.map(z => z.rank).filter(r => r !== null && r < 99))];
+    return list.map(z => ({ ...z, pos: z.rank === null ? 'Non précisé' : z.rank === 99 ? 'Dernier' : ranks.indexOf(z.rank) + 1 }));
+  }
+  const skillList = list => `<dl class="skills">${list.map(s => `<div><dt>${s.n}</dt><dd>${s.d}</dd></div>`).join('')}</dl>`;
+
+  let data, steps;
+  function render() {
+    data = resolve(state.base, state.extra);
+    data.zombies = withPositions(data.zombies);
+    $('mix').textContent = [state.base, ...state.extra].map(i => byId[i].name).join(' + ');
+    $('notices').innerHTML = data.notices.map(n => `<li>${n}</li>`).join('');
+    $('sources').innerHTML = [state.base, ...state.extra].map(i => `<li><a href="${byId[i].src}" target="_blank" rel="noopener">${byId[i].name}</a></li>`).join('');
+    steps = sections.map(s => ({ ...s, rules: data.rules.filter(r => r.s === s.id && !r.x) })).filter(s => s.rules.length);
+    state.step = Math.min(state.step, steps.length - 1);
+    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
+    $('learn').hidden = state.mode !== 'learn';
+    $('ref').hidden = state.mode !== 'ref';
+    drawStep(); drawRef();
+  }
+
+  function drawStep() {
+    const s = steps[state.step];
+    $('steps').innerHTML = steps.map((x, i) => `<li><button type="button" data-step="${i}"${i === state.step ? ' aria-current="step"' : ''}>${x.name}</button></li>`).join('');
+    $('step').innerHTML = `<h2>${s.name}</h2>${rulesHtml(s.rules)}${s.id === 'combat' ? zombieTable(data.zombies, data.c) : ''}`;
+    $('pos').textContent = `${state.step + 1} sur ${steps.length}`;
+    $('prev').disabled = state.step === 0;
+    $('next').disabled = state.step === steps.length - 1;
+  }
+  function goStep(i) {
+    state.step = i; drawStep();
+    $('steps').querySelector('[aria-current]').scrollIntoView({ block: 'nearest', inline: 'center' });
+    $('step').focus({ preventScroll: true });
+    $('learn').scrollIntoView({ block: 'start' });
+  }
+
+  function drawRef() {
+    const words = norm($('q').value).split(/\s+/).filter(Boolean);
+    const only = $('only').checked;
+    const hit = text => { const t = norm(text); return words.every(w => t.includes(w)); };
+    const out = [];
+    const zs = data.zombies.filter(z => (!only || z.owner !== state.base) && hit([z.n, ...z.p.map(i => byId[i].name)].join(' ')));
+    for (const s of sections) {
+      const list = data.rules.filter(r => r.s === s.id && (!only || r.added) && hit([s.name, r.t, byId[r.owner].name, ...r.b].join(' ')));
+      if (list.length) out.push([s.id, s.name, rulesHtml(list)]);
+      if (s.id === 'combat' && zs.length) out.push(['tableau', 'Tableau des zombies', zombieTable(zs, data.c)]);
+    }
+    const sk = only ? [] : data.skills.filter(k => hit('compétences ' + k.n + ' ' + k.d));
+    if (sk.length) out.push(['competences', 'Compétences', '<p class="note">Noms anglais, comme sur les fiches originales. Le texte complet se trouve dans le livret de votre boîte.</p>' + skillList(sk)]);
+    $('toc').innerHTML = out.map(([id, n]) => `<a href="#${id}" data-go="${id}">${n}</a>`).join('');
+    $('all').innerHTML = out.map(([id, n, h]) => `<section class="sec" id="s-${id}"><h2>${n}</h2>${h}</section>`).join('')
+      || `<p>${words.length ? 'Aucune règle ne correspond. Essayez un mot plus court, ou vérifiez que la bonne boîte est cochée.' : 'Aucun ajout pour le moment. Cochez une extension pour voir ce qu’elle change.'}</p>`;
+  }
+
+  document.querySelector('.setup').addEventListener('change', e => {
+    const { name, value, checked } = e.target;
+    if (name === 'base') {
+      const old = state.base;
+      state.base = value;
+      // L'ancienne base reste dans le mélange si l'on joue déjà avec la nouvelle
+      state.extra = state.extra.includes(value) ? state.extra.map(i => i === value ? old : i) : state.extra;
+      drawBoxes();
+      document.querySelector(`#cores input[value="${value}"]`).focus({ preventScroll: true });
+    } else {
+      state.extra = products.map(p => p.id).filter(i => i === value ? checked : state.extra.includes(i));
+      countPacks();
+    }
+    save(); render();
+  });
+  document.querySelector('.modes').addEventListener('click', e => {
+    const m = e.target.closest('[data-mode]'); if (!m) return;
+    state.mode = m.dataset.mode; save(); render();
+  });
+  $('steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) goStep(+b.dataset.step); });
+  $('prev').addEventListener('click', () => goStep(state.step - 1));
+  $('next').addEventListener('click', () => goStep(state.step + 1));
+  $('toc').addEventListener('click', e => {
+    const a = e.target.closest('[data-go]'); if (!a) return;
+    e.preventDefault(); $('s-' + a.dataset.go).scrollIntoView();
+  });
+  $('q').addEventListener('input', drawRef);
+  $('only').addEventListener('change', drawRef);
+  // L'impression sort toujours le guide complet, sans filtre
+  addEventListener('beforeprint', () => { $('q').value = ''; $('only').checked = false; drawRef(); });
+  $('go').addEventListener('click', () => { $('guide').focus({ preventScroll: true }); $('guide').scrollIntoView(); });
+  $('print').addEventListener('click', () => print());
+  let timer;
+  function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(timer); timer = setTimeout(() => $('toast').classList.remove('on'), 2500); }
+  $('share').addEventListener('click', async () => {
+    save();
+    try { await navigator.clipboard.writeText(location.href); toast('Lien copié'); }
+    catch { toast('Copie bloquée par le navigateur. Copiez l’adresse de la page.'); }
+  });
+  addEventListener('hashchange', () => { if (parse(location.hash)) { drawBoxes(); save(); render(); } });
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* première visite */ }
+  if (['learn', 'ref'].includes(saved.mode)) state.mode = saved.mode;
+  if (!parse(location.hash)) parse(saved.sel);
+  drawBoxes();
+  document.querySelector('.packs').open = state.extra.some(i => byId[i].kind === 'pack');
+  save(); render();
+})();
