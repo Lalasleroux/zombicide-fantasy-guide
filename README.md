@@ -1,5 +1,7 @@
 # Grimoire de table
 
+**En ligne : https://lalasleroux.github.io/zombicide-fantasy-guide/**
+
 Guide des règles pour la gamme fantasy de Zombicide. On coche ses boîtes, la page n'affiche que les règles qui s'appliquent.
 
 - **Apprendre** : les règles dans l'ordre où on les explique à table.
