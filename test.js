@@ -38,6 +38,11 @@ const T = (b, e) => resolve(b, e).rules.map(r => r.t);
 assert(T('bp', ['gh', 'boss']).includes('La Horde') && T('bp', ['gh', 'boss']).includes('Carte Double apparition'));
 assert(!T('bp', []).includes('La Horde') && !T('gh', []).includes('Carte Double apparition'));
 assert(!T('wd', ['bp', 'gh']).includes('Ouvrir une porte'));
+// Green Horde : terrain, Horde et trébuchet présents et cochés d'office dans une invitation, que la boîte soit la base ou un ajout
+for (const [b, e] of [['gh', []], ['bp', ['gh', 'boss']]]) {
+  const r = resolve(b, e).rules;
+  for (const t of ['La Horde', 'Haies', 'Trous d’eau', 'Barrières', 'Trébuchet', 'Trébuchet : tirer']) assert(r.some(x => x.t === t && x.e), `${t} non essentielle pour ${b}`);
+}
 const order = b => resolve(b, []).zombies.map(z => z.n);
 assert.deepStrictEqual(order('bp'), ['Walker', 'Fatty', 'Abomination', 'Runner', 'Nécromancien']);
 assert.deepStrictEqual(order('wd').slice(-3), ['Walker', 'Runner', 'Defiler Necromancer']);

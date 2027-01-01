@@ -4,7 +4,7 @@
   const byId = Object.fromEntries(products.map(p => [p.id, p]));
   const cores = products.filter(p => p.kind === 'core').map(p => p.id);
   const KEY = 'grimoire-de-table';
-  const norm = s => String(s).replace(/<[^>]+>/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
+  const norm = s => String(s).replace(/<[^>]+>/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
 
   const state = { base: 'bp', extra: [], mode: 'learn', step: 0, inv: { n: '', q: '', m: '', flip: [] } };
   let guest = null; // invitation reçue, lue dans l'adresse
@@ -149,14 +149,19 @@
     $('learn').scrollIntoView({ block: 'start' });
   }
 
+  let only = '';
   function drawRef() {
     const words = norm($('q').value).split(/\s+/).filter(Boolean);
-    const only = $('only').checked;
+    // Filtre par boîte : ce qu'elle apporte en plus des règles communes
+    const own = r => r.p !== 'base';
+    const boxes = [state.base, ...state.extra].filter(i => data.rules.filter(r => own(r) && r.owner === i).length > (i === state.base ? 2 : 0));
+    if (!boxes.includes(only)) only = '';
+    $('only').innerHTML = boxes.length ? [['', 'Toutes les règles'], ...boxes.map(i => [i, 'Propres à ' + byId[i].name])].map(([i, n]) => `<button type="button" data-only="${i}" aria-pressed="${i === only}">${n}</button>`).join('') : '';
     const hit = text => { const t = norm(text); return words.every(w => t.includes(w)); };
     const out = [];
-    const zs = data.zombies.filter(z => (!only || z.owner !== state.base) && hit([z.n, ...z.p.map(i => byId[i].name)].join(' ')));
+    const zs = data.zombies.filter(z => (!only || z.owner === only) && hit([z.n, ...z.p.map(i => byId[i].name)].join(' ')));
     for (const s of sections) {
-      const list = data.rules.filter(r => r.s === s.id && (!only || r.added) && hit([s.name, r.t, byId[r.owner].name, ...r.b].join(' ')));
+      const list = data.rules.filter(r => r.s === s.id && (!only || (own(r) && r.owner === only)) && hit([s.name, r.t, byId[r.owner].name, ...r.b].join(' ')));
       if (list.length) out.push([s.id, s.name, rulesHtml(list)]);
       if (s.id === 'combat' && zs.length) out.push(['tableau', 'Tableau des zombies', zombieTable(zs, data.c)]);
     }
@@ -164,7 +169,7 @@
     if (sk.length) out.push(['competences', 'Compétences', '<p class="note">Noms anglais, comme sur les fiches originales. Le texte complet se trouve dans le livret de votre boîte.</p>' + skillList(sk)]);
     $('toc').innerHTML = out.map(([id, n]) => `<a href="#${id}" data-go="${id}">${n}</a>`).join('');
     $('all').innerHTML = out.map(([id, n, h]) => `<section class="sec" id="s-${id}"><h2>${n}</h2>${h}</section>`).join('')
-      || `<p>${words.length ? 'Aucune règle ne correspond. Essayez un mot plus court, ou vérifiez que la bonne boîte est cochée.' : 'Aucun ajout pour le moment. Cochez une extension pour voir ce qu’elle change.'}</p>`;
+      || '<p>Aucune règle ne correspond. Essayez un mot plus court, ou vérifiez que la bonne boîte est cochée.</p>';
   }
 
   document.querySelector('.setup').addEventListener('change', e => {
@@ -194,9 +199,13 @@
     e.preventDefault(); $('s-' + a.dataset.go).scrollIntoView();
   });
   $('q').addEventListener('input', drawRef);
-  $('only').addEventListener('change', drawRef);
+  $('only').addEventListener('click', e => {
+    const b = e.target.closest('[data-only]'); if (!b) return;
+    only = b.dataset.only; drawRef();
+    $('only').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+  });
   // L'impression sort toujours le guide complet, sans filtre
-  addEventListener('beforeprint', () => { $('q').value = ''; $('only').checked = false; drawRef(); });
+  addEventListener('beforeprint', () => { $('q').value = ''; only = ''; drawRef(); });
   const collapse = on => document.body.classList.toggle('picked', on);
   $('change').addEventListener('click', () => { collapse(false); scrollTo({ top: 0, behavior: 'instant' }); document.querySelector('#cores :checked').focus({ preventScroll: true }); });
   $('go').addEventListener('click', () => { collapse(true); $('guide').focus({ preventScroll: true }); $('guide').scrollIntoView(); });
