@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personnages et compétences : Zombicide Black Plague et Green Horde</title>
+<meta name="description" content="Les Survivants de Black Plague, Green Horde et Hero Box 1, avec chaque compétence expliquée. Fiches à imprimer.">
+<meta property="og:title" content="Zombicide : les personnages et leurs compétences">
+<meta property="og:description" content="Choisissez votre Survivant : chaque compétence est expliquée en français.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body class="picked">
+<header class="top">
+  <h1>Personnages et compétences</h1>
+  <a class="people" href="./">Retour au guide des règles</a>
+</header>
+<main class="solo">
+  <div class="prints">
+    <a href="pdf/competences-recto-verso.pdf">Imprimer les compétences (PDF, 1 feuille recto verso)</a>
+    <a href="pdf/fiches-personnages.pdf">Imprimer les fiches (PDF, 5 feuilles recto verso)</a>
+  </div>
+  <div class="modes" role="group" aria-label="Affichage">
+    <button type="button" data-view="personnages">Personnages</button>
+    <button type="button" data-view="competences">Compétences</button>
+  </div>
+  <div class="tools">
+    <label for="q">Chercher un nom ou un effet</label>
+    <input id="q" type="search" placeholder="Exemple : Ann, Jump, porte" autocomplete="off">
+    <div id="only" class="only" role="group" aria-label="Filtrer par boîte"></div>
+  </div>
+  <div id="out" aria-live="polite" style="margin-top:1.25rem"></div>
+</main>
+<footer>
+  <p>Aide de jeu gratuite et non officielle. Textes résumés et reformulés ; les noms français sont des traductions. En cas de doute, la fiche du Survivant et le livret font foi.</p>
+</footer>
+<script src="survivors.js?v=4"></script>
+<script>
+(() => {
+  const { boxes, skills, survivors, explain, general } = SURV, $ = i => document.getElementById(i);
+  const norm = s => s.replace(/<[^>]+>/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
+  let view = 'personnages', box = '';
+  const title = s => `${s.n}${s.fr ? ` <span class="fr">${s.fr}</span>` : ''}`;
+  const sk = n => { const s = explain(n); return `<h3>${title(s)}</h3><p>${s.d}</p>`; };
+  const card = s => `<article class="surv"><h2>${s.n}</h2><p class="from">${boxes[s.box]}</p><p class="idea">${s.i}</p>
+    <span class="lv b">Bleu, dès le départ</span>${sk(s.b)}
+    <span class="lv y">Jaune, 7 points</span><h3>+1 Action</h3><p>4 actions par tour au lieu de 3.</p>
+    <span class="lv o">Orange, 19 points : 1 au choix</span>${s.o.map(sk).join('')}
+    <span class="lv r">Rouge, 43 points : 1 au choix</span>${s.r.map(sk).join('')}
+    <p class="slot">Sur l’emplacement Corps, utilisable comme en main : <b>${s.k}</b></p></article>`;
+  function draw() {
+    const w = norm($('q').value).split(/\s+/).filter(Boolean), hit = t => { t = norm(t); return w.every(x => t.includes(x)); };
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+    $('only').hidden = view !== 'personnages';
+    $('only').innerHTML = [['', 'Tous'], ...Object.entries(boxes)].map(([i, n]) => `<button type="button" data-box="${i}" aria-pressed="${i === box}">${n}</button>`).join('');
+    let html;
+    if (view === 'personnages') {
+      html = survivors.filter(s => (!box || s.box === box) && hit(card(s))).map(card).join('');
+      html = html && `<div class="survs">${html}</div>`;
+    } else {
+      html = skills.filter(s => hit([s.n, s.fr, s.d].join(' '))).map(s => `<div><dt>${title(s)}</dt><dd>${general(s)}</dd></div>`).join('');
+      html = html && `<p class="note">[type] : Combat = toute attaque, Melee = mêlée, Ranged = à distance, Magic = sort de combat. « Jumelé » correspond au symbole Dual.</p><dl class="skills">${html}</dl>`;
+    }
+    $('out').innerHTML = html || '<p>Rien ne correspond. Essayez un mot plus court.</p>';
+  }
+  const read = () => { view = location.hash === '#competences' ? 'competences' : 'personnages'; draw(); };
+  document.querySelector('.modes').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) { history.replaceState(null, '', '#' + b.dataset.view); read(); } });
+  $('only').addEventListener('click', e => { const b = e.target.closest('[data-box]'); if (!b) return; box = b.dataset.box; draw(); $('only').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); });
+  $('q').addEventListener('input', draw);
+  addEventListener('hashchange', read);
+  read();
+})();
+</script>
+</body>
+</html>

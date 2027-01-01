@@ -7,6 +7,7 @@ Guide des règles pour la gamme fantasy de Zombicide. On coche ses boîtes, la p
 - **Apprendre** : les règles dans l'ordre où on les explique à table.
 - **Consulter** : tout le contenu, avec recherche, tableau des zombies et compétences.
 - **Inviter** : compose un lien à envoyer aux joueurs, avec le nom de la partie, la date, un message et seulement les règles à connaître (l'essentiel est coché d'office). Tout est contenu dans le lien, rien n'est stocké en ligne.
+- **Personnages et compétences** (`survivants.html`) : les 17 Survivants de Black Plague, Green Horde et Hero Box 1, et toutes les compétences de ces deux boîtes de base. PDF à imprimer dans `pdf/`.
 - La sélection est dans l'adresse. Exemple : `index.html#bp+gh+boss` (la première boîte est la base suivie).
 
 ## Boîtes couvertes
@@ -23,10 +24,14 @@ HTML, CSS et JavaScript sans dépendance ni compilation. Ouvrir `index.html` suf
 
 - `data.js` : règles, zombies, compétences, et la condition d'affichage de chacun.
 - `app.js` : interface.
+- `survivors.js` : Survivants et textes détaillés des compétences.
+- `impression.html` : source des PDF (`#competences` et `#fiches`), à réexporter en A4 sans marges après une modification.
 - `node test.js` : vérifie toutes les combinaisons de boîtes.
 
 ## Sources et limites
 
 Règles résumées et reformulées d'après les livrets publiés par l'éditeur, liés en bas de page selon la sélection. À vérifier avec le matériel physique : Deadeye Walkers, Murder of Crowz et Notorious Plagued Characters, dont le livret fantasy n'est pas en ligne.
+
+Les compétences de chaque Survivant viennent du wiki Zombicide et d'un tableur de joueurs, qui concordent. Seule Seli a pu être comparée au livret officiel.
 
 Projet non officiel, sans lien avec les ayants droit de Zombicide.

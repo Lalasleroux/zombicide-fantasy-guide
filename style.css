@@ -22,6 +22,27 @@ button,input{font:inherit;color:inherit}
 .top h1{font-size:clamp(3rem,9vw,5rem)}
 .top p{max-width:36rem;color:var(--soft);font-size:1.25rem}
 
+.people{display:inline-block;padding:.6rem 0;font-weight:700;color:inherit;text-underline-offset:.2em}
+.note a{color:inherit}
+
+/* Page des Survivants */
+.survs{columns:22rem;column-gap:1.25rem}
+.surv{break-inside:avoid;background:var(--panel);padding:1rem 1rem .9rem;margin-bottom:1.25rem}
+.surv h2{font-size:2.2rem}
+.surv .from{color:var(--soft)}
+.surv .idea{font-size:1.2rem;margin:.1rem 0 .6rem}
+.surv .lv{margin-top:.7rem;min-width:0}
+.surv h3,.surv h4{font-size:1.15rem;line-height:1.25;margin-top:.45rem}
+.surv h4{margin-bottom:0}
+.fr{font-weight:400;font-style:italic;color:var(--soft)}
+.surv .slot{margin-top:.8rem;border-top:1px solid var(--line);padding-top:.5rem}
+.prints{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 1.5rem}
+.prints a{border:1px solid var(--soft);border-radius:3px;padding:.6rem .9rem;color:inherit;text-decoration:none}
+.prints a:hover{background:var(--panel)}
+main.solo{display:block}
+.solo .modes{grid-template-columns:1fr 1fr}
+.solo .skills dd{margin-bottom:.2rem}
+
 /* La pile de boîtes : une boîte cochée sort de la pile et prend sa couleur */
 .setup{display:grid;gap:2rem}
 fieldset{border:0;margin:0;padding:0;min-width:0}

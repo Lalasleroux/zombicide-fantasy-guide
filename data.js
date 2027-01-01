@@ -282,6 +282,7 @@
     ['+1 Zone per Move', 'Une zone de plus à chaque déplacement.'],
     ['Ambidextrous', 'Toutes ses armes comptent comme jumelées.'],
     ['Barbarian', 'En mêlée, peut lancer autant de dés que de zombies dans la zone.'],
+    ['Battle Rage', 'Chaque mêlée qui tue donne 1 dé de plus aux mêlées suivantes du tour, en cumulant.', c => c.has('gh') && c.classic],
     ['Blitz', 'Un déplacement gratuit après avoir tué le dernier zombie d’une zone.', classic],
     ['Bloodlust', '1 action : avance de 2 zones au plus jusqu’à des zombies, puis attaque gratuite du type indiqué.'],
     ['Born Leader', 'Offre 1 action gratuite à un allié, à utiliser à son prochain tour.', classic],

@@ -120,6 +120,7 @@
         `<section class="sec"><h2>${s.name}</h2>${rulesHtml(l.filter(p => p.r).map(p => p.r))}${l.some(p => p.key === TABLE) ? zombieTable(data.zombies, data.c) : ''}</section>`).join('')}
       <footer><p>Une question pendant la partie ? Le guide complet contient toutes les règles de ces boîtes, avec une recherche.</p>
       <a class="full" href="#${serial()}">Ouvrir le guide complet</a>
+      ${data.c.classic ? '<p><a href="survivants.html">Voir les personnages et leurs compétences</a></p>' : ''}
       <p class="note">Aide de jeu non officielle. En cas de doute, le livret et la quête font foi.</p></footer>`;
     // Texte venu du lien : jamais interprété comme du HTML
     const put = (sel, v) => { const el = g.querySelector(sel); el.textContent = v; el.hidden = !v; };
@@ -166,7 +167,7 @@
       if (s.id === 'combat' && zs.length) out.push(['tableau', 'Tableau des zombies', zombieTable(zs, data.c)]);
     }
     const sk = only ? [] : data.skills.filter(k => hit('compétences ' + k.n + ' ' + k.d));
-    if (sk.length) out.push(['competences', 'Compétences', '<p class="note">Noms anglais, comme sur les fiches originales. Le texte complet se trouve dans le livret de votre boîte.</p>' + skillList(sk)]);
+    if (sk.length) out.push(['competences', 'Compétences', '<p class="note">Noms anglais, comme sur les fiches originales. Le texte complet se trouve dans le livret de votre boîte.' + (data.c.classic ? ' Explications détaillées et fiches à imprimer : <a href="survivants.html#competences">Personnages et compétences</a>.' : '') + '</p>' + skillList(sk)]);
     $('toc').innerHTML = out.map(([id, n]) => `<a href="#${id}" data-go="${id}">${n}</a>`).join('');
     $('all').innerHTML = out.map(([id, n, h]) => `<section class="sec" id="s-${id}"><h2>${n}</h2>${h}</section>`).join('')
       || '<p>Aucune règle ne correspond. Essayez un mot plus court, ou vérifiez que la bonne boîte est cochée.</p>';

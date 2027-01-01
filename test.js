@@ -46,4 +46,12 @@ for (const [b, e] of [['gh', []], ['bp', ['gh', 'boss']]]) {
 const order = b => resolve(b, []).zombies.map(z => z.n);
 assert.deepStrictEqual(order('bp'), ['Walker', 'Fatty', 'Abomination', 'Runner', 'Nécromancien']);
 assert.deepStrictEqual(order('wd').slice(-3), ['Walker', 'Runner', 'Defiler Necromancer']);
+// Survivants : toutes leurs compétences sont expliquées, et aucune n'est répétée au même niveau
+require('./survivors.js');
+assert.strictEqual(new Set(SURV.skills.map(s => s.n)).size, SURV.skills.length);
+for (const s of SURV.survivors) {
+  assert(s.n && s.i && s.k && SURV.boxes[s.box] && s.o.length === 2 && s.r.length === 3, s.n);
+  assert(new Set(s.o).size === 2 && new Set(s.r).size === 3, s.n);
+  for (const k of [s.b, ...s.o, ...s.r]) assert(!/[{\[]/.test(SURV.explain(k).d), s.n + ' ' + k);
+}
 console.log(`OK : ${n} combinaisons, ${rules.length} règles, ${zombies.length} zombies`);

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zombicide fantasy : feuilles à imprimer</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@500;700&display=swap">
+<style>
+/* Source des PDF. #competences : feuille recto verso. #fiches : cartes A6, dos identiques. */
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0}
+body{font:400 9.6pt/1.24 "Alegreya Sans",sans-serif;color:#000;background:#fff;font-variant-numeric:lining-nums;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+h1,h2{font-family:"Grenze Gotisch",serif;line-height:1}
+.page{width:210mm;height:297mm;overflow:hidden;break-after:page;position:relative}
+.page:last-child{break-after:auto}
+
+.sheet{padding:9mm 9mm 8mm;display:flex;flex-direction:column}
+.sheet header{display:flex;align-items:baseline;gap:5mm;border-bottom:.6mm solid #000;padding-bottom:1.5mm;margin-bottom:2.5mm}
+.sheet h1{font-size:22pt;white-space:nowrap}
+.sheet header p{font-size:9pt;line-height:1.2}
+.cols{flex:1;min-height:0;columns:3;column-gap:5mm;column-fill:auto}
+.sk{break-inside:avoid;padding-bottom:1.15mm;margin-bottom:1.15mm;border-bottom:.15mm solid #999}
+.sk b{font-size:10.4pt}
+.sk i{font-style:italic;color:#333}
+
+.who{break-inside:avoid}
+.who h2{font-size:15pt;margin:2mm 0 1.5mm}
+.who p{padding-bottom:.9mm;margin-bottom:.9mm;border-bottom:.15mm solid #999}
+
+.cards{display:grid;grid-template:148.5mm 148.5mm / 105mm 105mm}
+.card{padding:6mm 6.5mm 5mm;display:flex;flex-direction:column;border:.1mm dashed #aaa;overflow:hidden}
+.card header{display:flex;justify-content:space-between;align-items:baseline;gap:3mm}
+.card h2{font-size:22pt}
+.card header span{font-size:9pt;text-align:right}
+.card .idea{font-size:10.5pt;font-style:italic;margin:.5mm 0 1.5mm}
+.lvl{display:grid;grid-template-columns:3.2mm 1fr;gap:2mm;margin-bottom:1.4mm}
+.lvl>i{background:var(--c);border:.2mm solid #000}
+.lvl h3{font-size:9pt;font-weight:500;line-height:1.15}
+.lvl p{font-size:var(--fs,9.9pt);line-height:1.17;margin-top:.5mm}
+.lvl p b{font-size:1.06em}
+.lvl em{color:#333}
+.card footer{margin-top:auto;font-size:9pt;border-top:.2mm solid #000;padding-top:1mm}
+.blank .lvl{flex:var(--n)}
+.blank h2{border-bottom:.2mm solid #000;flex:1;height:10mm}
+.line{border-bottom:.15mm solid #999;height:8.5mm}
+
+.back{padding:7mm}
+.back h2{font-size:20pt;border-bottom:.6mm solid #000;padding-bottom:1mm;margin-bottom:2mm}
+.back h3{font-size:11.5pt;margin-top:2mm}
+.back li,.back p{font-size:11pt;line-height:1.22}
+.back ul{padding-left:4mm}
+</style>
+</head>
+<body>
+<script src="survivors.js"></script>
+<script>
+const { boxes, skills, survivors, explain, general } = SURV;
+const C = { b: '#5b9bd5', y: '#f2cf3a', o: '#ef8f2f', r: '#d8433b' };
+
+function sheet() {
+  const page = (side, p) => `<section class="page sheet"><header><h1>Compétences${side}</h1><p>${p}</p></header><div class="cols"></div></section>`;
+  document.body.innerHTML = page('', '<b>[type]</b> : Combat = toute attaque, Melee = mêlée, Ranged = à distance, Magic = sort de combat. <b>Gratuit</b> : sans dépenser d’action. <b>Jumelé</b> : symbole Dual.')
+    + page(', suite', '<b>Niveaux</b> : bleu 0 à 6 points, jaune dès 7 (+1 action), orange dès 19 (1 compétence sur 2), rouge dès 43 (1 sur 3). Les compétences se cumulent.');
+  const cols = [...document.querySelectorAll('.cols')];
+  // Remplit le recto, puis le verso
+  let i = 0;
+  for (const s of skills) {
+    const el = document.createElement('div'); el.className = 'sk';
+    el.innerHTML = `<b>${s.n}</b> <i>${s.fr}</i><br>${general(s)}`;
+    cols[i].append(el);
+    if (i === 0 && cols[0].scrollWidth > cols[0].clientWidth + 1) { i = 1; cols[1].append(el); }
+  }
+  const who = document.createElement('div'); who.className = 'who';
+  who.innerHTML = '<h2>Qui commence avec quoi ?</h2>' + survivors.map(s => `<p><b>${s.n}</b> : ${s.b}</p>`).join('');
+  cols[1].append(who);
+  document.body.dataset.fit = cols.every(c => c.scrollWidth <= c.clientWidth + 1) ? 'ok' : 'débordement';
+}
+
+function cards() {
+  const sk = n => { const s = explain(n); return `<p><b>${s.n}</b> <em>${s.fr}</em><br>${s.d}</p>`; };
+  const lvl = (c, t, l) => `<div class="lvl" style="--c:${C[c]}"><i></i><div><h3>${t}</h3>${l}</div></div>`;
+  const front = s => `<article class="card"><header><h2>${s.n}</h2><span>${boxes[s.box]}</span></header><p class="idea">${s.i}</p>
+    ${lvl('b', 'Bleu, dès le départ', sk(s.b))}${lvl('y', 'Jaune, 7 points', '<p><b>+1 Action</b> 4 actions par tour au lieu de 3.</p>')}
+    ${lvl('o', 'Orange, 19 points : choisissez-en 1', s.o.map(sk).join(''))}${lvl('r', 'Rouge, 43 points : choisissez-en 1', s.r.map(sk).join(''))}
+    <footer>Sur l’emplacement Corps, utilisable comme en main : <b>${s.k}</b></footer></article>`;
+  const lines = n => '<div class="line"></div>'.repeat(n);
+  const blank = `<article class="card blank"><header><h2></h2></header><p class="idea">Autre Survivant, à remplir</p>
+    ${lvl('b', 'Bleu, dès le départ', lines(2))}${lvl('y', 'Jaune, 7 points', '<p><b>+1 Action</b> 4 actions par tour au lieu de 3.</p>')}
+    ${lvl('o', 'Orange, 19 points : choisissez-en 1', lines(4))}${lvl('r', 'Rouge, 43 points : choisissez-en 1', lines(5))}</article>`;
+  const back = `<article class="card back"><h2>À mon tour</h2>
+    <p><b>3 actions</b>, 4 dès le niveau jaune. Chacune coûte 1 action :</p>
+    <ul><li><b>Se déplacer</b> d’une zone. +1 action par zombie dans la zone quittée.</li>
+    <li><b>Fouiller</b> un bâtiment sans zombie, 1 fois par tour.</li>
+    <li><b>Ouvrir une porte</b> avec une arme adaptée.</li>
+    <li><b>Attaquer</b> en mêlée, à distance ou en magie.</li>
+    <li><b>Lancer un enchantement.</b></li>
+    <li><b>Ranger et échanger</b> avec 1 Survivant de ma zone.</li>
+    <li><b>Prendre un objectif</b>, ou <b>faire du bruit</b>.</li></ul>
+    <h3>Attaquer</h3><p>Chaque dé égal ou supérieur à la précision touche. À distance et en magie, les ratés touchent les Survivants de la zone visée.</p>
+    <h3>Qui est touché d’abord, à distance et en magie</h3><p>1. Walker. 2. Fatty ou Abomination. 3. Runner. 4. Nécromancien. En mêlée, je choisis.</p>
+    <h3>Dégâts pour tuer</h3><p>Walker, Runner, Nécromancien : 1. Fatty : 2. Abomination : 3, ou feu de dragon.</p>
+    <h3>Survivre</h3><p>3 blessures : éliminé. Chaque zombie de ma zone inflige 1 blessure. Orques : Walker 2, Fatty 3, Runner 1. Abomination : sans armure. Je compte toujours comme 1 bruit.</p></article>`;
+  const all = survivors.map(front);
+  while (all.length % 4) all.push(blank);
+  let html = '';
+  for (let i = 0; i < all.length; i += 4) html += `<section class="page cards">${all.slice(i, i + 4).join('')}</section><section class="page cards">${back.repeat(4)}</section>`;
+  document.body.innerHTML = html;
+  // Même taille de texte partout, la plus grande qui tienne sur toutes les fiches
+  const over = () => [...document.querySelectorAll('.card')].filter(c => c.scrollHeight > c.clientHeight + 1).map(c => c.querySelector('h2').textContent).join(', ');
+  let fs = 9.9;
+  while (over() && fs > 8.5) document.body.style.setProperty('--fs', (fs -= .1).toFixed(1) + 'pt');
+  document.body.dataset.fs = fs.toFixed(1);
+  document.body.dataset.fit = over() || 'ok';
+}
+document.fonts.load('10pt "Alegreya Sans"').then(() => Promise.all(['700 10pt "Alegreya Sans"', 'italic 10pt "Alegreya Sans"', '700 20pt "Grenze Gotisch"'].map(f => document.fonts.load(f)))).finally(location.hash === '#fiches' ? cards : sheet);
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
