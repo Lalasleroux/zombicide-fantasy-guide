@@ -6,19 +6,25 @@
   const KEY = 'grimoire-de-table';
   const norm = s => String(s).replace(/<[^>]+>/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
 
-  const state = { base: 'bp', extra: [], mode: 'learn', step: 0 };
+  const state = { base: 'bp', extra: [], mode: 'learn', step: 0, inv: { n: '', q: '', m: '', flip: [] } };
+  let guest = null; // invitation reçue, lue dans l'adresse
 
-  // L'adresse décrit la partie : #bp+gh+boss (la première boîte est la base)
+  const decode = s => { try { return decodeURIComponent(s); } catch { return s; } };
+  // L'adresse décrit la partie : #bp+gh+boss (la première boîte est la base).
+  // Une invitation ajoute &i, puis n (nom), q (quand, où), m (message) et r (clés des règles, si la liste a été modifiée).
   function parse(text) {
-    const ids = decodeURIComponent(text || '').replace(/^#/, '').split(/[+ ]/).filter(i => byId[i]);
+    const [sel, ...rest] = (text || '').replace(/^#/, '').split('&');
+    const ids = decode(sel).split(/[+ ]/).filter(i => byId[i]);
     if (!cores.includes(ids[0])) return false;
     state.base = ids[0];
     state.extra = [...new Set(ids.slice(1))].filter(i => i !== ids[0]);
+    const f = Object.fromEntries(rest.map(x => { const [k, ...v] = x.split('='); return [k, decode(v.join('='))]; }));
+    guest = 'i' in f ? { n: f.n || '', q: f.q || '', m: f.m || '', r: 'r' in f ? f.r.match(/.{4}/g) || [] : null } : null;
     return true;
   }
   const serial = () => [state.base, ...state.extra].join('+');
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ sel: serial(), mode: state.mode })); } catch { /* stockage indisponible */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ sel: serial(), mode: state.mode, inv: state.inv })); } catch { /* stockage indisponible */ }
     history.replaceState(null, '', '#' + serial());
   }
 
@@ -42,7 +48,7 @@
   function zombieTable(list, c) {
     const order = c.wd ? 'White Death' : 'Black Plague et Green Horde';
     return `<p class="note">À distance et en magie, les touches éliminent d’abord le rang 1, puis le suivant. Ordre des règles ${order}. À rang égal, les joueurs choisissent.</p>
-    <div class="scroll"><table><thead><tr><th scope="col">Zombie</th><th scope="col">Rang</th><th scope="col">Actions</th><th scope="col">Dégâts pour tuer</th><th scope="col">Blessures infligées</th><th scope="col">Points</th></tr></thead><tbody>
+    <div class="scroll"><table><thead><tr><th scope="col">Zombie</th><th scope="col">Rang</th><th scope="col">Act<span class="l">ions</span><span class="s">.</span></th><th scope="col"><span class="l">Dégâts pour tuer</span><span class="s">Pour tuer</span></th><th scope="col"><span class="l">Blessures infligées</span><span class="s">Inflige</span></th><th scope="col"><span class="l">Points</span><span class="s">Pts</span></th></tr></thead><tbody>
     ${list.map(z => `<tr style="--c:${byId[z.owner].color}"><th scope="row">${z.n}</th><td>${z.pos}</td><td>${z.a}</td><td>${z.k}</td><td>${z.wo}</td><td>${z.x}</td></tr>`).join('')}</tbody></table></div>`;
   }
   // Rangs 1, 2, 3… sans trou, calculés sur les zombies réellement en jeu
@@ -64,7 +70,68 @@
     document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
     $('learn').hidden = state.mode !== 'learn';
     $('ref').hidden = state.mode !== 'ref';
-    drawStep(); drawRef();
+    $('invite').hidden = state.mode !== 'invite';
+    drawStep(); drawRef(); drawPicks();
+  }
+
+  // Invitation : les choix sont gardés comme écarts à l'essentiel, pour survivre à un changement de boîtes
+  const TABLE = 'tabz';
+  const pickable = () => sections.flatMap(s => [
+    ...data.rules.filter(r => r.s === s.id).map(r => ({ key: r.key, s, t: r.t, e: !!r.e, r })),
+    ...(s.id === 'combat' ? [{ key: TABLE, s, t: 'Tableau des zombies', e: true }] : [])
+  ]);
+  const picked = () => pickable().filter(p => p.e !== state.inv.flip.includes(p.key));
+  const minutes = list => Math.max(1, Math.round(list.reduce((n, p) => n + (p.r ? norm(p.r.b.join(' ')).split(/\s+/).length : 60), 0) / 200));
+  const size = list => `${list.length} règle${list.length > 1 ? 's' : ''}, environ ${minutes(list)} min de lecture`;
+  // Certaines messageries coupent un lien sur ces caractères
+  const enc = s => encodeURIComponent(s).replace(/[!'()*~.]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+
+  function drawPicks() {
+    const on = new Set(picked().map(p => p.key));
+    const all = pickable();
+    $('picks').innerHTML = sections.map(s => [s, all.filter(p => p.s === s)]).filter(([, l]) => l.length).map(([s, l]) =>
+      `<fieldset><legend>${s.name}</legend>${l.map(p => `<label class="check"><input type="checkbox" value="${p.key}"${on.has(p.key) ? ' checked' : ''}> <span>${p.t}${p.r && p.r.added ? ` <small>${byId[p.r.owner].name}</small>` : ''}</span></label>`).join('')}</fieldset>`).join('');
+    drawSend();
+  }
+  function drawSend() {
+    const { n, q, m } = state.inv, list = picked();
+    const changed = pickable().some(p => state.inv.flip.includes(p.key));
+    const parts = [serial(), 'i'];
+    for (const [k, v] of [['n', n], ['q', q], ['m', m]]) if (v.trim()) parts.push(k + '=' + enc(v.trim()));
+    if (changed) parts.push('r=' + list.map(p => p.key).join(''));
+    $('preview').href = location.href.split('#')[0] + '#' + parts.join('&');
+    $('count').textContent = list.length ? size(list) : 'Cochez au moins une règle.';
+    $('send').disabled = !list.length;
+    $('reset').hidden = !changed;
+  }
+
+  // Page vue par les invités
+  function drawGuest() {
+    data = resolve(state.base, state.extra);
+    data.zombies = withPositions(data.zombies);
+    const known = pickable();
+    const mine = known.filter(p => guest.r?.includes(p.key));
+    const list = mine.length ? mine : known.filter(p => p.e); // liste absente ou illisible : l'essentiel
+    const g = $('guest');
+    g.innerHTML = `<header><h1></h1><p class="when"></p><p class="msg"></p>
+      <p class="with">Nous jouons avec <b>${[state.base, ...state.extra].map(i => byId[i].name).join(', ')}</b>.</p>
+      <p class="note">${list.length ? size(list) + '.' : ''}</p></header>
+      ${sections.map(s => [s, list.filter(p => p.s === s)]).filter(([, l]) => l.length).map(([s, l]) =>
+        `<section class="sec"><h2>${s.name}</h2>${rulesHtml(l.filter(p => p.r).map(p => p.r))}${l.some(p => p.key === TABLE) ? zombieTable(data.zombies, data.c) : ''}</section>`).join('')}
+      <footer><p>Une question pendant la partie ? Le guide complet contient toutes les règles de ces boîtes, avec une recherche.</p>
+      <a class="full" href="#${serial()}">Ouvrir le guide complet</a>
+      <p class="note">Aide de jeu non officielle. En cas de doute, le livret et la quête font foi.</p></footer>`;
+    // Texte venu du lien : jamais interprété comme du HTML
+    const put = (sel, v) => { const el = g.querySelector(sel); el.textContent = v; el.hidden = !v; };
+    put('h1', guest.n || 'Notre partie de Zombicide'); put('.when', guest.q); put('.msg', guest.m);
+    document.title = (guest.n || 'Notre partie de Zombicide') + ' : les règles à connaître';
+  }
+  const title = document.title;
+  function show() {
+    $('guest').hidden = !guest; $('app').hidden = !!guest;
+    if (guest) return drawGuest();
+    document.title = title;
+    drawBoxes(); save(); render();
   }
 
   function drawStep() {
@@ -130,7 +197,9 @@
   $('only').addEventListener('change', drawRef);
   // L'impression sort toujours le guide complet, sans filtre
   addEventListener('beforeprint', () => { $('q').value = ''; $('only').checked = false; drawRef(); });
-  $('go').addEventListener('click', () => { $('guide').focus({ preventScroll: true }); $('guide').scrollIntoView(); });
+  const collapse = on => document.body.classList.toggle('picked', on);
+  $('change').addEventListener('click', () => { collapse(false); scrollTo({ top: 0, behavior: 'instant' }); document.querySelector('#cores :checked').focus({ preventScroll: true }); });
+  $('go').addEventListener('click', () => { collapse(true); $('guide').focus({ preventScroll: true }); $('guide').scrollIntoView(); });
   $('print').addEventListener('click', () => print());
   let timer;
   function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(timer); timer = setTimeout(() => $('toast').classList.remove('on'), 2500); }
@@ -139,13 +208,38 @@
     try { await navigator.clipboard.writeText(location.href); toast('Lien copié'); }
     catch { toast('Copie bloquée par le navigateur. Copiez l’adresse de la page.'); }
   });
-  addEventListener('hashchange', () => { if (parse(location.hash)) { drawBoxes(); save(); render(); } });
+  $('picks').addEventListener('change', e => {
+    const k = e.target.value, f = state.inv.flip;
+    state.inv.flip = f.includes(k) ? f.filter(x => x !== k) : [...f, k];
+    save(); drawSend();
+  });
+  $('reset').addEventListener('click', () => { state.inv.flip = []; save(); drawPicks(); $('picks').querySelector('input').focus({ preventScroll: true }); });
+  for (const [id, k] of [['iName', 'n'], ['iWhen', 'q'], ['iMsg', 'm']]) $(id).addEventListener('input', e => { state.inv[k] = e.target.value; save(); drawSend(); });
+  $('invite').addEventListener('submit', async e => {
+    e.preventDefault();
+    const url = $('preview').href;
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+      try { await navigator.share({ title: state.inv.n.trim() || 'Notre partie de Zombicide', url }); return; }
+      catch (err) { if (err.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast('Lien copié, prêt à envoyer'); }
+    catch { toast('Copie bloquée. Ouvrez l’aperçu et copiez son adresse.'); }
+  });
+  addEventListener('hashchange', () => {
+    const was = guest;
+    if (!parse(location.hash)) return;
+    if (was && !guest) { state.mode = 'ref'; collapse(true); }
+    show(); scrollTo({ top: 0, behavior: 'instant' });
+  });
 
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* première visite */ }
-  if (['learn', 'ref'].includes(saved.mode)) state.mode = saved.mode;
-  if (!parse(location.hash)) parse(saved.sel);
-  drawBoxes();
+  if (['learn', 'ref', 'invite'].includes(saved.mode)) state.mode = saved.mode;
+  for (const k of ['n', 'q', 'm']) if (typeof saved.inv?.[k] === 'string') state.inv[k] = saved.inv[k];
+  if (Array.isArray(saved.inv?.flip)) state.inv.flip = saved.inv.flip;
+  $('iName').value = state.inv.n; $('iWhen').value = state.inv.q; $('iMsg').value = state.inv.m;
+  // Boîtes déjà connues : sur téléphone, on arrive directement aux règles
+  collapse(parse(location.hash) || parse(saved.sel));
   document.querySelector('.packs').open = state.extra.some(i => byId[i].kind === 'pack');
-  save(); render();
+  show();
 })();

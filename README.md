@@ -6,6 +6,7 @@ Guide des règles pour la gamme fantasy de Zombicide. On coche ses boîtes, la p
 
 - **Apprendre** : les règles dans l'ordre où on les explique à table.
 - **Consulter** : tout le contenu, avec recherche, tableau des zombies et compétences.
+- **Inviter** : compose un lien à envoyer aux joueurs, avec le nom de la partie, la date, un message et seulement les règles à connaître (l'essentiel est coché d'office). Tout est contenu dans le lien, rien n'est stocké en ligne.
 - La sélection est dans l'adresse. Exemple : `index.html#bp+gh+boss` (la première boîte est la base suivie).
 
 ## Boîtes couvertes

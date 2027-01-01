@@ -5,14 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grimoire de table : règles pour Zombicide fantasy, selon vos boîtes</title>
 <meta name="description" content="Cochez vos boîtes de Zombicide fantasy et obtenez les règles qui s’appliquent, pour apprendre, expliquer ou vérifier en cours de partie.">
+<meta property="og:title" content="Zombicide : les règles à connaître pour la partie">
+<meta property="og:description" content="Les règles qui s’appliquent, selon les boîtes utilisées. Lisible sur téléphone, sans installation.">
+<meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='21' width='26' height='7' fill='%238f2f3f'/%3E%3Crect x='6' y='13' width='22' height='7' fill='%2347752f'/%3E%3Crect x='4' y='5' width='23' height='7' fill='%232c6f96'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
+<div id="app">
 <a class="skip" href="#guide">Aller aux règles</a>
 <header class="top">
   <h1>Grimoire de table</h1>
@@ -38,13 +42,15 @@
   <section id="guide" class="guide" tabindex="-1" aria-label="Règles">
     <div class="summary">
       <p id="mix"></p>
-      <button type="button" id="share">Copier le lien de cette partie</button>
+      <button type="button" id="change">Changer les boîtes</button>
+      <button type="button" id="share">Copier le lien du guide</button>
       <button type="button" id="print">Imprimer</button>
     </div>
     <ul id="notices" class="notices"></ul>
     <div class="modes" role="group" aria-label="Mode de lecture">
-      <button type="button" data-mode="learn">Apprendre, étape par étape</button>
-      <button type="button" data-mode="ref">Consulter toutes les règles</button>
+      <button type="button" data-mode="learn">Apprendre<span class="l">, étape par étape</span></button>
+      <button type="button" data-mode="ref">Consulter<span class="l"> toutes les règles</span></button>
+      <button type="button" data-mode="invite">Inviter<span class="l"> des joueurs</span></button>
     </div>
 
     <div id="learn">
@@ -62,6 +68,27 @@
       <nav id="toc" class="toc" aria-label="Sections"></nav>
       <div id="all" aria-live="polite"></div>
     </div>
+
+    <form id="invite" class="invite">
+      <h2>Inviter des joueurs</h2>
+      <p class="note">Vos invités ouvrent le lien et lisent seulement les règles cochées, sans rien régler.</p>
+      <label for="iName">Nom de la partie</label>
+      <input id="iName" maxlength="60" placeholder="Exemple : Soirée Zombicide" autocomplete="off">
+      <label for="iWhen">Quand et où</label>
+      <input id="iWhen" maxlength="80" placeholder="Exemple : samedi à 19 h, chez moi" autocomplete="off">
+      <label for="iMsg">Message</label>
+      <textarea id="iMsg" maxlength="300" rows="3" placeholder="Exemple : lisez ceci avant de venir, j’expliquerai le reste sur place."></textarea>
+      <p class="note">Ce que vous écrivez est contenu dans le lien : toute personne qui le reçoit peut le lire.</p>
+      <h3>Règles à connaître</h3>
+      <p class="note">L’essentiel est déjà coché. Ajoutez ou retirez ce que vous voulez.</p>
+      <div id="picks"></div>
+      <button type="button" id="reset">Revenir à l’essentiel</button>
+      <div class="send">
+        <p id="count" aria-live="polite"></p>
+        <a id="preview" target="_blank" rel="noopener">Aperçu</a>
+        <button type="submit" id="send">Envoyer le lien</button>
+      </div>
+    </form>
   </section>
 </main>
 
@@ -70,8 +97,11 @@
   <ul id="sources"></ul>
   <p>Aide de jeu gratuite et non officielle, faite par des joueurs. Les règles sont résumées et reformulées : en cas de doute, le livret et la quête font foi. Zombicide appartient à ses ayants droit, sans lien avec ce site.</p>
 </footer>
+</div>
+
+<main id="guest" class="guest" hidden></main>
 <p id="toast" role="status"></p>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

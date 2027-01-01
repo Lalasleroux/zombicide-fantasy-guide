@@ -1,11 +1,16 @@
 // node test.js : vérifie le contenu pour toutes les combinaisons de boîtes
 require('./data.js');
 const assert = require('node:assert');
-const { products, sections, rules, zombies, resolve } = GUIDE;
+const { products, sections, rules, zombies, resolve, key } = GUIDE;
 const ids = products.map(p => p.id), secs = sections.map(s => s.id), cores = ['bp', 'gh', 'wd'];
 
 rules.forEach(r => assert(secs.includes(r.s) && r.t && r.b.length, 'règle invalide : ' + r.t));
 zombies.forEach(z => assert(z.p.every(i => ids.includes(i)) && z.r.length === 2, 'zombie invalide : ' + z.n));
+
+// Clés des invitations : uniques (une même règle peut exister en deux éditions)
+const keys = new Map([['tabz', 'tableau']]);
+rules.forEach(r => { const k = key(r), id = r.s + r.t; assert(/^[0-9a-z]{4}$/.test(k)); assert((keys.get(k) ?? id) === id, 'clé en double : ' + r.t); keys.set(k, id); });
+rules.forEach(r => assert(!r.e || !r.x, 'essentielle et détail à la fois : ' + r.t));
 
 let n = 0;
 const seen = new Set();
