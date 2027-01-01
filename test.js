@@ -1,4 +1,5 @@
 // node test.js : vérifie le contenu pour toutes les combinaisons de boîtes
+require('./noms.js');
 require('./data.js');
 const assert = require('node:assert');
 const { products, sections, rules, zombies, resolve, key } = GUIDE;
@@ -35,8 +36,8 @@ rules.forEach(r => assert(seen.has(r.s + r.t), 'règle jamais affichée : ' + r.
 
 // Points sensibles
 const T = (b, e) => resolve(b, e).rules.map(r => r.t);
-assert(T('bp', ['gh', 'boss']).includes('La Horde') && T('bp', ['gh', 'boss']).includes('Carte Double apparition'));
-assert(!T('bp', []).includes('La Horde') && !T('gh', []).includes('Carte Double apparition'));
+assert(T('bp', ['gh', 'boss']).includes('La Horde') && T('bp', ['gh', 'boss']).includes('Carte Double invasion'));
+assert(!T('bp', []).includes('La Horde') && !T('gh', []).includes('Carte Double invasion'));
 assert(!T('wd', ['bp', 'gh']).includes('Ouvrir une porte'));
 // Green Horde : terrain, Horde et trébuchet présents et cochés d'office dans une invitation, que la boîte soit la base ou un ajout
 for (const [b, e] of [['gh', []], ['bp', ['gh', 'boss']]]) {
@@ -45,7 +46,7 @@ for (const [b, e] of [['gh', []], ['bp', ['gh', 'boss']]]) {
 }
 const order = b => resolve(b, []).zombies.map(z => z.n);
 assert.deepStrictEqual(order('bp'), ['Walker', 'Fatty', 'Abomination', 'Runner', 'Nécromancien']);
-assert.deepStrictEqual(order('wd').slice(-3), ['Walker', 'Runner', 'Defiler Necromancer']);
+assert.deepStrictEqual(order('wd').slice(-3), ['Walker', 'Runner', 'Nécromancien profanateur']);
 // Survivants : toutes leurs compétences sont expliquées, et aucune n'est répétée au même niveau
 require('./survivors.js');
 assert.strictEqual(new Set(SURV.skills.map(s => s.n)).size, SURV.skills.length);
@@ -55,3 +56,7 @@ for (const s of SURV.survivors) {
   for (const k of [s.b, ...s.o, ...s.r]) assert(!/[{\[]/.test(SURV.explain(k).d), s.n + ' ' + k);
 }
 console.log(`OK : ${n} combinaisons, ${rules.length} règles, ${zombies.length} zombies`);
+// Édition française : aucun nom ni terme anglais affiché
+const shown = [...SURV.skills.flatMap(s => [s.n, s.d]), ...SURV.survivors.flatMap(s => [s.k, ...[s.b, ...s.o, ...s.r].map(k => SURV.explain(k).n)]),
+  ...GUIDE.skills.flatMap(s => [s.n, s.d]), ...rules.flatMap(r => [r.t, ...r.b]), ...zombies.map(z => z.n)].join('\n');
+assert.strictEqual(shown.match(/\b(Melee|Ranged|Slippery|Jump|Shove|Taunt|Lucky|Orc|Enter the|Speed|Caveau\w*|Jumelé\w*|Nécromancier)\b/i), null);

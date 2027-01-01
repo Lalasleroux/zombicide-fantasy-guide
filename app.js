@@ -49,14 +49,14 @@
     const order = c.wd ? 'White Death' : 'Black Plague et Green Horde';
     return `<p class="note">À distance et en magie, les touches éliminent d’abord le rang 1, puis le suivant. Ordre des règles ${order}. À rang égal, les joueurs choisissent.</p>
     <div class="scroll"><table><thead><tr><th scope="col">Zombie</th><th scope="col">Rang</th><th scope="col">Act<span class="l">ions</span><span class="s">.</span></th><th scope="col"><span class="l">Dégâts pour tuer</span><span class="s">Pour tuer</span></th><th scope="col"><span class="l">Blessures infligées</span><span class="s">Inflige</span></th><th scope="col"><span class="l">Points</span><span class="s">Pts</span></th></tr></thead><tbody>
-    ${list.map(z => `<tr style="--c:${byId[z.owner].color}"><th scope="row">${z.n}</th><td>${z.pos}</td><td>${z.a}</td><td>${z.k}</td><td>${z.wo}</td><td>${z.x}</td></tr>`).join('')}</tbody></table></div>`;
+    ${list.map(z => `<tr style="--c:${byId[z.owner].color}"><th scope="row">${z.n}${z.en ? ` <span class="fr">${z.en}</span>` : ''}</th><td>${z.pos}</td><td>${z.a}</td><td>${z.k}</td><td>${z.wo}</td><td>${z.x}</td></tr>`).join('')}</tbody></table></div>`;
   }
   // Rangs 1, 2, 3… sans trou, calculés sur les zombies réellement en jeu
   function withPositions(list) {
     const ranks = [...new Set(list.map(z => z.rank).filter(r => r !== null && r < 99))];
     return list.map(z => ({ ...z, pos: z.rank === null ? 'Non précisé' : z.rank === 99 ? 'Dernier' : ranks.indexOf(z.rank) + 1 }));
   }
-  const skillList = list => `<dl class="skills">${list.map(s => `<div><dt>${s.n}</dt><dd>${s.d}</dd></div>`).join('')}</dl>`;
+  const skillList = list => `<dl class="skills">${list.map(s => `<div><dt>${s.n}${s.n.endsWith('*') && data.c.wd ? ` <span class="fr">${s.en}</span>` : ''}</dt><dd>${s.d}</dd></div>`).join('')}</dl>`;
 
   let data, steps;
   function render() {
@@ -160,14 +160,14 @@
     $('only').innerHTML = boxes.length ? [['', 'Toutes les règles'], ...boxes.map(i => [i, 'Propres à ' + byId[i].name])].map(([i, n]) => `<button type="button" data-only="${i}" aria-pressed="${i === only}">${n}</button>`).join('') : '';
     const hit = text => { const t = norm(text); return words.every(w => t.includes(w)); };
     const out = [];
-    const zs = data.zombies.filter(z => (!only || z.owner === only) && hit([z.n, ...z.p.map(i => byId[i].name)].join(' ')));
+    const zs = data.zombies.filter(z => (!only || z.owner === only) && hit([z.n, z.en, ...z.p.map(i => byId[i].name)].join(' ')));
     for (const s of sections) {
       const list = data.rules.filter(r => r.s === s.id && (!only || (own(r) && r.owner === only)) && hit([s.name, r.t, byId[r.owner].name, ...r.b].join(' ')));
       if (list.length) out.push([s.id, s.name, rulesHtml(list)]);
       if (s.id === 'combat' && zs.length) out.push(['tableau', 'Tableau des zombies', zombieTable(zs, data.c)]);
     }
-    const sk = only ? [] : data.skills.filter(k => hit('compétences ' + k.n + ' ' + k.d));
-    if (sk.length) out.push(['competences', 'Compétences', '<p class="note">Noms anglais, comme sur les fiches originales. Le texte complet se trouve dans le livret de votre boîte.' + (data.c.classic ? ' Explications détaillées et fiches à imprimer : <a href="survivants.html#competences">Personnages et compétences</a>.' : '') + '</p>' + skillList(sk)]);
+    const sk = only ? [] : data.skills.filter(k => hit('compétences ' + k.n + ' ' + k.en + ' ' + k.d));
+    if (sk.length) out.push(['competences', 'Compétences', '<p class="note">Noms de l’édition française. Avec un *, c’est notre traduction : comparez avec votre fiche. Le texte complet se trouve dans le livret de votre boîte.' + (data.c.classic ? ' Explications détaillées et fiches à imprimer : <a href="survivants.html#competences">Personnages et compétences</a>.' : '') + '</p>' + skillList(sk)]);
     $('toc').innerHTML = out.map(([id, n]) => `<a href="#${id}" data-go="${id}">${n}</a>`).join('');
     $('all').innerHTML = out.map(([id, n, h]) => `<section class="sec" id="s-${id}"><h2>${n}</h2>${h}</section>`).join('')
       || '<p>Aucune règle ne correspond. Essayez un mot plus court, ou vérifiez que la bonne boîte est cochée.</p>';

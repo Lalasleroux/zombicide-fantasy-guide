@@ -53,6 +53,7 @@ h1,h2{font-family:"Grenze Gotisch",serif;line-height:1}
 </style>
 </head>
 <body>
+<script src="noms.js"></script>
 <script src="survivors.js"></script>
 <script>
 const { boxes, skills, survivors, explain, general } = SURV;
@@ -60,30 +61,30 @@ const C = { b: '#5b9bd5', y: '#f2cf3a', o: '#ef8f2f', r: '#d8433b' };
 
 function sheet() {
   const page = (side, p) => `<section class="page sheet"><header><h1>Compétences${side}</h1><p>${p}</p></header><div class="cols"></div></section>`;
-  document.body.innerHTML = page('', '<b>[type]</b> : Combat = toute attaque, Melee = mêlée, Ranged = à distance, Magic = sort de combat. <b>Gratuit</b> : sans dépenser d’action. <b>Jumelé</b> : symbole Dual.')
+  document.body.innerHTML = page('', '<b>[type]</b> : Combat = toute attaque, Mêlée, À distance ou Magie (sort de combat). <b>Gratuit</b> : sans dépenser d’action. <b>*</b> : nom traduit, à comparer avec votre fiche.')
     + page(', suite', '<b>Niveaux</b> : bleu 0 à 6 points, jaune dès 7 (+1 action), orange dès 19 (1 compétence sur 2), rouge dès 43 (1 sur 3). Les compétences se cumulent.');
   const cols = [...document.querySelectorAll('.cols')];
   // Remplit le recto, puis le verso
   let i = 0;
   for (const s of skills) {
     const el = document.createElement('div'); el.className = 'sk';
-    el.innerHTML = `<b>${s.n}</b> <i>${s.fr}</i><br>${general(s)}`;
+    el.innerHTML = `<b>${s.n}</b><br>${general(s)}`;
     cols[i].append(el);
     if (i === 0 && cols[0].scrollWidth > cols[0].clientWidth + 1) { i = 1; cols[1].append(el); }
   }
   const who = document.createElement('div'); who.className = 'who';
-  who.innerHTML = '<h2>Qui commence avec quoi ?</h2>' + survivors.map(s => `<p><b>${s.n}</b> : ${s.b}</p>`).join('');
+  who.innerHTML = '<h2>Qui commence avec quoi ?</h2>' + survivors.map(s => `<p><b>${s.n}</b> : ${explain(s.b).n}</p>`).join('');
   cols[1].append(who);
   document.body.dataset.fit = cols.every(c => c.scrollWidth <= c.clientWidth + 1) ? 'ok' : 'débordement';
 }
 
 function cards() {
-  const sk = n => { const s = explain(n); return `<p><b>${s.n}</b> <em>${s.fr}</em><br>${s.d}</p>`; };
+  const sk = n => { const s = explain(n); return `<p><b>${s.n}</b><br>${s.d}</p>`; };
   const lvl = (c, t, l) => `<div class="lvl" style="--c:${C[c]}"><i></i><div><h3>${t}</h3>${l}</div></div>`;
   const front = s => `<article class="card"><header><h2>${s.n}</h2><span>${boxes[s.box]}</span></header><p class="idea">${s.i}</p>
     ${lvl('b', 'Bleu, dès le départ', sk(s.b))}${lvl('y', 'Jaune, 7 points', '<p><b>+1 Action</b> 4 actions par tour au lieu de 3.</p>')}
     ${lvl('o', 'Orange, 19 points : choisissez-en 1', s.o.map(sk).join(''))}${lvl('r', 'Rouge, 43 points : choisissez-en 1', s.r.map(sk).join(''))}
-    <footer>Sur l’emplacement Corps, utilisable comme en main : <b>${s.k}</b></footer></article>`;
+    <footer>Sur l’emplacement Corps, utilisable comme en main : <b>${s.k}</b>${[s.b, ...s.o, ...s.r].some(k => explain(k).n.includes('*')) ? '. * : nom traduit' : ''}</footer></article>`;
   const lines = n => '<div class="line"></div>'.repeat(n);
   const blank = `<article class="card blank"><header><h2></h2></header><p class="idea">Autre Survivant, à remplir</p>
     ${lvl('b', 'Bleu, dès le départ', lines(2))}${lvl('y', 'Jaune, 7 points', '<p><b>+1 Action</b> 4 actions par tour au lieu de 3.</p>')}

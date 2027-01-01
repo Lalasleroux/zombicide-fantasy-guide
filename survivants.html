@@ -9,7 +9,7 @@
 <meta property="og:description" content="Choisissez votre Survivant : chaque compétence est expliquée en français.">
 <meta name="color-scheme" content="light dark">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="picked">
 <header class="top">
@@ -27,21 +27,22 @@
   </div>
   <div class="tools">
     <label for="q">Chercher un nom ou un effet</label>
-    <input id="q" type="search" placeholder="Exemple : Ann, Jump, porte" autocomplete="off">
+    <input id="q" type="search" placeholder="Exemple : Ann, Saut, porte" autocomplete="off">
     <div id="only" class="only" role="group" aria-label="Filtrer par boîte"></div>
   </div>
   <div id="out" aria-live="polite" style="margin-top:1.25rem"></div>
 </main>
 <footer>
-  <p>Aide de jeu gratuite et non officielle. Textes résumés et reformulés ; les noms français sont des traductions. En cas de doute, la fiche du Survivant et le livret font foi.</p>
+  <p>Aide de jeu gratuite et non officielle. Textes résumés et reformulés ; les noms marqués * sont des traductions, à comparer avec votre fiche. En cas de doute, la fiche du Survivant et le livret font foi.</p>
 </footer>
-<script src="survivors.js?v=4"></script>
+<script src="noms.js?v=5"></script>
+<script src="survivors.js?v=5"></script>
 <script>
 (() => {
   const { boxes, skills, survivors, explain, general } = SURV, $ = i => document.getElementById(i);
   const norm = s => s.replace(/<[^>]+>/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
   let view = 'personnages', box = '';
-  const title = s => `${s.n}${s.fr ? ` <span class="fr">${s.fr}</span>` : ''}`;
+  const title = s => `${s.n}`;
   const sk = n => { const s = explain(n); return `<h3>${title(s)}</h3><p>${s.d}</p>`; };
   const card = s => `<article class="surv"><h2>${s.n}</h2><p class="from">${boxes[s.box]}</p><p class="idea">${s.i}</p>
     <span class="lv b">Bleu, dès le départ</span>${sk(s.b)}
@@ -56,11 +57,11 @@
     $('only').innerHTML = [['', 'Tous'], ...Object.entries(boxes)].map(([i, n]) => `<button type="button" data-box="${i}" aria-pressed="${i === box}">${n}</button>`).join('');
     let html;
     if (view === 'personnages') {
-      html = survivors.filter(s => (!box || s.box === box) && hit(card(s))).map(card).join('');
+      html = survivors.filter(s => (!box || s.box === box) && hit(card(s) + [s.b, ...s.o, ...s.r].join(' '))).map(card).join('');
       html = html && `<div class="survs">${html}</div>`;
     } else {
-      html = skills.filter(s => hit([s.n, s.fr, s.d].join(' '))).map(s => `<div><dt>${title(s)}</dt><dd>${general(s)}</dd></div>`).join('');
-      html = html && `<p class="note">[type] : Combat = toute attaque, Melee = mêlée, Ranged = à distance, Magic = sort de combat. « Jumelé » correspond au symbole Dual.</p><dl class="skills">${html}</dl>`;
+      html = skills.filter(s => hit([s.n, s.en, s.d].join(' '))).map(s => `<div><dt>${title(s)}</dt><dd>${general(s)}</dd></div>`).join('');
+      html = html && `<p class="note">[type] : Combat = toute attaque, Mêlée, À distance ou Magie (sort de combat). * : nom traduit par nos soins, à comparer avec votre fiche.</p><dl class="skills">${html}</dl>`;
     }
     $('out').innerHTML = html || '<p>Rien ne correspond. Essayez un mot plus court.</p>';
   }

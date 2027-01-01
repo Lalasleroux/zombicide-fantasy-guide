@@ -30,6 +30,8 @@ HTML, CSS et JavaScript sans dépendance ni compilation. Ouvrir `index.html` suf
 
 ## Sources et limites
 
+Les noms français des compétences sont dans `noms.js`. Un `*` signale une traduction du projet, faute de source dans l'édition française : à corriger avec les livrets.
+
 Règles résumées et reformulées d'après les livrets publiés par l'éditeur, liés en bas de page selon la sélection. À vérifier avec le matériel physique : Deadeye Walkers, Murder of Crowz et Notorious Plagued Characters, dont le livret fantasy n'est pas en ligne.
 
 Les compétences de chaque Survivant viennent du wiki Zombicide et d'un tableur de joueurs, qui concordent. Seule Seli a pu être comparée au livret officiel.
